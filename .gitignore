@@ -1,0 +1,9 @@
+node_modules/
+web/dist/
+*.blend1
+.DS_Store
+_work/
+*.mp4
+*.mov
+_ref/
+__pycache__/
