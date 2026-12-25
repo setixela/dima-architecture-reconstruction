@@ -11,7 +11,7 @@ import S from './scene.json';
 
 const $=s=>document.querySelector(s), Q=new URLSearchParams(location.search), A='./assets/';
 const coarse=Q.has('touch')||matchMedia('(pointer:coarse)').matches, small=Math.min(innerWidth,innerHeight)<620;
-const quality={pr:Math.min(devicePixelRatio,1.5),lights:coarse?5:10,reflect:!Q.has('noreflect'),reflSize:coarse?.35:.5};
+const quality={pr:Math.min(devicePixelRatio,1.5),lights:coarse?4:6,reflect:!Q.has('noreflect'),reflSize:coarse?.35:.5};
 if(Q.has('pr')) quality.pr=+Q.get('pr');
 if(Q.get('ui')==='0') document.body.classList.add('bare');
 
@@ -124,7 +124,8 @@ function frame(){ requestAnimationFrame(frame); timer.update(); const dt=Math.mi
   else { if(mode==='spin'&&!drag&&!reduce) yaw-=dt*.105; if(mode==='walk'){ const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-sv[1], r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+sv[0]; if(f||r){ const sp=dt*(keys.ShiftLeft?4.6:2.2), dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*sp, dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*sp, p=camera.position; if(free(p.x+dx,p.z)) p.x+=dx; if(free(p.x,p.z+dz)) p.z+=dz; } } camera.quaternion.setFromEuler(new THREE.Euler(pitch,yaw,0,'YXZ')); }
   camera.updateMatrixWorld(); const moved=!last.equals(camera.matrixWorld); last.copy(camera.matrixWorld); if(moved) assignLamps();
   if(!reduce) for(let i=0;i<twinkle.length;i++) twinkle[i].emissiveIntensity=(TW[twinkle[i].name.slice(4)]||9)*(.55+.45*Math.sin(T*(1.1+i*.17)+i*2.1)); grade.uniforms.t.value=(T*7)%10;
-  renderer.info.reset(); renderReflection(); composer.render(dt); stats.tri=renderer.info.render.triangles; stats.calls=renderer.info.render.calls;
+  renderer.info.reset(); if(moved) dirty=Math.max(dirty,2); if(dirty>0||!refl.tex.value){ dirty--; renderReflection(); } // неподвижная камера — отражение не пересчитывается
+  composer.render(dt); stats.tri=renderer.info.render.triangles; stats.calls=renderer.info.render.calls;
   acc+=timer.getDelta(); frames++; if(acc>1.5){ stats.fps=frames/acc; stats.pr=quality.pr; if(!Q.has('pr')&&stats.fps<27){ if(++slow>1){ slow=0; if(quality.pr>1){quality.pr=Math.max(1,quality.pr*.8);resize();} else if(quality.reflect){quality.reflect=false;} else if(quality.pr>.7){quality.pr*=.85;resize();} } } else slow=0; acc=0; frames=0; } }
 frame(); load().catch(e=>{console.error(e);$('#msg').textContent='Не удалось загрузить сцену. Проверьте соединение и обновите страницу.';});
 window.__view=(p,d,l)=>{setMode('orbit',true);camera.position.set(...p);orbit.target.copy(camera.position).add(new THREE.Vector3(...d).multiplyScalar(6));setLens(l);orbit.update();};
